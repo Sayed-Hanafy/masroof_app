@@ -16,14 +16,34 @@ class AuthRepository {
     required String email,
     required String password,
   }) async {
+    // 1. Send login request to API
     final response = await authService.login(email: email, password: password);
 
+    // 2. Convert JSON response to AuthResponseModel
     final authResponse = AuthResponseModel.fromJson(response);
 
+    // 3. Save user data and token if login is successful
     if (authResponse.status && authResponse.user != null) {
+      // Make sure token exists
+      final token = authResponse.token;
+
+      if (token == null || token.isEmpty) {
+        throw Exception('Authentication token is missing');
+      }
+
+      // Save user data in SharedPreferences
       await authLocalDataSource.saveUser(authResponse.user!);
+
+      // Save token securely
+      await authLocalDataSource.saveToken(token);
+      final savedToken = await authLocalDataSource.getToken();
+
+      if (savedToken != token) {
+        throw Exception('Failed to save authentication token');
+      }
     }
 
+    // 4. Return authentication response
     return authResponse;
   }
 
@@ -51,7 +71,65 @@ class AuthRepository {
     return authLocalDataSource.isLoggedIn();
   }
 
+  Future<bool> hasToken() async {
+    final token = await authLocalDataSource.getToken();
+    return token != null && token.isNotEmpty;
+  }
+
   Future<void> logout() async {
     await authLocalDataSource.logOut();
   }
+
+  // Temporary method for testing
+  Future<String?> getTokenForTesting() async {
+    return await authLocalDataSource.getToken();
+  }
+
+  Future<AuthResponseModel> updateProfile({
+    required String name,
+    required String email,
+  }) async {
+    final token = await authLocalDataSource.getToken();
+
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token is missing');
+    }
+
+    final response = await authService.updateProfile(
+      name: name,
+      email: email,
+      token: token,
+    );
+
+    final authResponse = AuthResponseModel.fromJson(response);
+
+    if (authResponse.status && authResponse.user != null) {
+      await authLocalDataSource.saveUser(authResponse.user!);
+    }
+
+    return authResponse;
+  }
+
+
+
+
+Future<AuthResponseModel> changePassword({
+  required String currentPassword,
+  required String newPassword,
+}) async {
+  final token = await authLocalDataSource.getToken();
+
+  if (token == null || token.isEmpty) {
+    throw Exception('Authentication token is missing');
+  }
+
+  final response = await authService.changePassword(
+    currentPassword: currentPassword,
+    newPassword: newPassword,
+    token: token,
+  );
+
+  return AuthResponseModel.fromJson(response);
+}
+
 }

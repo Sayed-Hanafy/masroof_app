@@ -158,6 +158,11 @@ class TransactionCubit extends Cubit<TransactionState> {
     );
     try {
       final response = await transactionRepository.getTransactions(userId);
+      response.sort((a, b) {
+        return DateTime.parse(
+          b.transactionDate,
+        ).compareTo(DateTime.parse(a.transactionDate));
+      });
       if (isClosed) return;
       final totalIncome = response
           .where((transaction) => transaction.type == 'income')

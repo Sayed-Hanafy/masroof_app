@@ -327,20 +327,21 @@ class _EditTransactionBottomSheetState
                     return const Text('لا توجد فئات');
                   }
 
-                  final selectedCategoryValue =
-                      state.categories.any(
-                            (category) =>
-                                category.categoryId == state.selectedCategoryId,
-                          )
-                          ? state.selectedCategoryId
+                  final selectedCategory = state.categories.where(
+                    (category) =>
+                        category.categoryId == state.selectedCategoryId,
+                  );
+
+                  final String? initialCategoryName =
+                      selectedCategory.isNotEmpty
+                          ? selectedCategory.first.categoryName
                           : null;
 
                   return DropdownFlutter<String>(
                     key: ValueKey(
-                      state.categories
-                          .map((category) => category.categoryId)
-                          .join('-'),
+                      '${state.categories.map((category) => category.categoryId).join('-')}_${state.selectedCategoryId}',
                     ),
+                    initialItem: initialCategoryName,
                     hintText: 'اختر الفئة',
                     items:
                         state.categories

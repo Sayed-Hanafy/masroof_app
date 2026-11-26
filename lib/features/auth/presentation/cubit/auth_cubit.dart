@@ -42,8 +42,6 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  
-
   Future<void> register({
     required String name,
     required String email,
@@ -83,19 +81,90 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  void checkAuthStatus() {
+  Future<void> checkAuthStatus() async {
     emit(state.copyWith(status: EnumAuthStatus.checking));
-    final isLoggedIn = authRepository.isLoggedIn();
 
-    if (isLoggedIn) {
+    try {
+      final isLoggedIn = authRepository.isLoggedIn();
+
+      if (!isLoggedIn) {
+        emit(state.copyWith(status: EnumAuthStatus.unauthenticated));
+        return;
+      }
+
       final user = authRepository.getUser();
-      emit(state.copyWith(status: EnumAuthStatus.authenticated, user: user));
-    } else {
-      emit(state.copyWith(status: EnumAuthStatus.unauthenticated));
+      final hasToken = await authRepository.hasToken();
+
+      if (user != null && hasToken) {
+        emit(
+          state.copyWith(
+            status: EnumAuthStatus.authenticated,
+            user: user,
+            message: null,
+          ),
+        );
+      } else {
+        await authRepository.logout();
+
+        emit(
+          state.copyWith(
+            status: EnumAuthStatus.unauthenticated,
+            user: null,
+            message: null,
+          ),
+        );
+      }
+    } catch (e) {
+      emit(
+        state.copyWith(
+          status: EnumAuthStatus.unauthenticated,
+          user: null,
+          message: null,
+        ),
+      );
+    }
+  }
+
+  Future<void> updateProfile({
+    required String name,
+    required String email,
+  }) async {
+    emit(state.copyWith(status: EnumAuthStatus.loading, message: null));
+
+    try {
+      final response = await authRepository.updateProfile(
+        name: name,
+        email: email,
+      );
+
+      if (response.status && response.user != null) {
+        emit(
+          state.copyWith(
+            status: EnumAuthStatus.authenticated,
+            user: response.user,
+            message: response.message,
+          ),
+        );
+      } else {
+        emit(
+          state.copyWith(
+            status: EnumAuthStatus.failure,
+            message: response.message,
+          ),
+        );
+      }
+    } catch (e) {
+      emit(
+        state.copyWith(
+          status: EnumAuthStatus.failure,
+          message: 'حدث خطأ أثناء تحديث بيانات المستخدم',
+        ),
+      );
     }
   }
 
   Future<void> logout() async {
+    emit(state.copyWith(status: EnumAuthStatus.loading));
     try {
       await authRepository.logout();
       emit(
@@ -110,6 +179,43 @@ class AuthCubit extends Cubit<AuthState> {
         state.copyWith(
           status: EnumAuthStatus.failure,
           message: 'Something went wrong. Please try again.',
+        ),
+      );
+    }
+  }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    emit(state.copyWith(status: EnumAuthStatus.loading, message: null));
+
+    try {
+      final response = await authRepository.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+
+      if (response.status) {
+        emit(
+          state.copyWith(
+            status: EnumAuthStatus.authenticated,
+            message: response.message,
+          ),
+        );
+      } else {
+        emit(
+          state.copyWith(
+            status: EnumAuthStatus.failure,
+            message: response.message,
+          ),
+        );
+      }
+    } catch (e) {
+      emit(
+        state.copyWith(
+          status: EnumAuthStatus.failure,
+          message: 'حدث خطأ أثناء تغيير كلمة المرور',
         ),
       );
     }

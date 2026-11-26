@@ -38,7 +38,7 @@ class TransactionService {
     final url = Uri.parse('${ApiConstants.getTransactions}?userId=$userId');
 
     try {
-      final response = await http.get(url).timeout(const Duration(seconds: 10));
+      final response = await http.get(url).timeout(const Duration(seconds: 15));
 
       final decodedResponse = jsonDecode(response.body);
 
@@ -70,7 +70,7 @@ class TransactionService {
         url,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(data),
-      ).timeout(const Duration(seconds: 10));
+      ).timeout(const Duration(seconds: 15));
       Map<String, dynamic>? decodedResponse;
       try {
         decodedResponse = jsonDecode(response.body) as Map<String, dynamic>;
@@ -105,7 +105,7 @@ class TransactionService {
           'transaction_id': transactionId,
           'user_id': userId,
         }),
-      ).timeout(const Duration(seconds: 10));
+      ).timeout(const Duration(seconds: 15));
 
       Map<String, dynamic>? decodedResponse;
       try {
