@@ -74,10 +74,10 @@ class AnalysisPieChart extends StatelessWidget {
                                 final index = item.key;
                                 final entry = item.value;
 
-                                final percentage =
-                                    totalExpenses == 0
-                                        ? 0
-                                        : (entry.value / totalExpenses) * 100;
+                                // final percentage =
+                                //     totalExpenses == 0
+                                //         ? 0
+                                //         : (entry.value / totalExpenses) * 100;
 
                                 return PieChartSectionData(
                                   value: entry.value,

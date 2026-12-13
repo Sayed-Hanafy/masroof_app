@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:masroof_app/core/constants/app_colors.dart';
 import 'package:masroof_app/core/constants/app_size.dart';
-import 'package:masroof_app/features/auth/data/local/auth_local_data_source.dart';
 import 'package:masroof_app/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:masroof_app/features/auth/presentation/cubit/auth_state.dart';
-import 'package:masroof_app/features/auth/presentation/screens/login_screen.dart';
 import 'package:masroof_app/features/categories/data/repository/category_repository.dart';
 import 'package:masroof_app/features/categories/presentation/cubit/cubit/category_cubit.dart';
 import 'package:masroof_app/features/home/presentation/widgets/income_card.dart';
-import 'package:masroof_app/features/home/presentation/widgets/outcome_card%20.dart';
+import 'package:masroof_app/features/home/presentation/widgets/outcome_card.dart';
 import 'package:masroof_app/features/transactions/presentation/cubit/transaction_cubit.dart';
 import 'package:masroof_app/features/transactions/presentation/screens/transactions_add_screen.dart';
 import 'package:masroof_app/features/transactions/presentation/screens/transactions_details_screen.dart';
@@ -26,13 +24,11 @@ class HomeScreen extends StatelessWidget {
         shape: CircleBorder(),
         backgroundColor: AppLightColors.primaryColor,
         child: Icon(Icons.add, color: AppLightColors.wightColor),
-    
+
         onPressed: () async {
-          final userId = context.read<AuthCubit>().state.user!.id;
-    
           final transactionCubit = context.read<TransactionCubit>();
           transactionCubit.resetTransactionForm();
-    
+
           final result = await Navigator.push(
             context,
             MaterialPageRoute(
@@ -52,11 +48,11 @@ class HomeScreen extends StatelessWidget {
             ),
           );
           if (result == true) {
-            await transactionCubit.getTransaction(userId);
+            await transactionCubit.getTransaction();
             if (!context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('تمت إضافة العملية بنجاح')),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text('تمت إضافة العملية بنجاح')));
           }
         },
       ),
@@ -74,11 +70,25 @@ class HomeScreen extends StatelessWidget {
                     },
                     icon: const Icon(Icons.logout),
                   ),
-                  Icon(Icons.notification_add_outlined),
-                  Spacer(),
-                  Text('الرئيسية'),
-                  Spacer(),
-                  Text(state.user?.name ?? ''),
+                  const Icon(Icons.notification_add_outlined),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'الرئيسية',
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      state.user?.name ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
                 ],
               );
             },
@@ -118,6 +128,8 @@ class HomeScreen extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.all(15),
                           child: Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            mainAxisSize: MainAxisSize.max,
                             children: [
                               Text(
                                 "الرصيد الحالي",
@@ -126,15 +138,13 @@ class HomeScreen extends StatelessWidget {
                                   fontSize: AppSize.sp12,
                                 ),
                               ),
-                              SizedBox(height: AppSize.h12),
                               Text(
-                                " ${state.balance.toStringAsFixed(2)} EGP",
+                                "${state.balance.toStringAsFixed(2)} EGP",
                                 style: TextStyle(
                                   color: AppLightColors.wightColor,
                                   fontSize: AppSize.sp20,
                                 ),
                               ),
-                              Spacer(),
                               ElevatedButton(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppLightColors.wightColor
@@ -142,7 +152,7 @@ class HomeScreen extends StatelessWidget {
                                   foregroundColor: AppLightColors.wightColor,
                                 ),
                                 onPressed: () {},
-                                child: Text('تحليل المصاريف '),
+                                child: const Text('تحليل المصاريف'),
                               ),
                             ],
                           ),
@@ -159,6 +169,7 @@ class HomeScreen extends StatelessWidget {
                 return Row(
                   children: [
                     CustomOutcomeCard(totalExpense: state.totalExpense),
+                    const SizedBox(width: 8),
                     CustomIncomeCard(totalIncome: state.totalIncome),
                   ],
                 );
@@ -166,23 +177,32 @@ class HomeScreen extends StatelessWidget {
             ),
             SizedBox(height: AppSize.h24),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                GestureDetector(
-                  onTap: onViewAllTap,
-                  child: Text(
-                    " عرض الكل",
-                    style: TextStyle(
-                      fontSize: 20,
-                      color: AppLightColors.primaryColor,
+                Expanded(
+                  child: GestureDetector(
+                    onTap: onViewAllTap,
+                    child: Text(
+                      "عرض الكل",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 20,
+                        color: AppLightColors.primaryColor,
+                      ),
                     ),
                   ),
                 ),
-                Text(
-                  "العمليات الأخيرة",
-                  style: TextStyle(
-                    fontSize: 20,
-                    color: AppLightColors.mainTextColor,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    "العمليات الأخيرة",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: TextStyle(
+                      fontSize: 20,
+                      color: AppLightColors.mainTextColor,
+                    ),
                   ),
                 ),
               ],
@@ -191,7 +211,6 @@ class HomeScreen extends StatelessWidget {
             Expanded(
               child: BlocBuilder<TransactionCubit, TransactionState>(
                 builder: (context, state) {
-    
                   if (state.getTransactionStatus ==
                       EnGetTransactionStatus.loading) {
                     return Center(child: CircularProgressIndicator());
@@ -207,20 +226,21 @@ class HomeScreen extends StatelessWidget {
                       state.transactions.isEmpty) {
                     return Center(child: Text('لا توجد عمليات'));
                   }
-                  final recentTransactions = state.transactions.take(5).toList();
-    
+                  final recentTransactions =
+                      state.transactions.take(5).toList();
+
                   return ListView.builder(
                     itemCount: recentTransactions.length,
                     itemBuilder: (context, index) {
                       final transaction = recentTransactions[index];
-    
+
                       return Card(
                         color: AppLightColors.wightColor,
                         child: ListTile(
                           onTap: () async {
                             final transactionCubit =
                                 context.read<TransactionCubit>();
-    
+
                             final deleted = await Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -233,14 +253,10 @@ class HomeScreen extends StatelessWidget {
                                     ),
                               ),
                             );
-    
+
                             if (deleted == true && context.mounted) {
-                              await transactionCubit.getTransaction(
-                                transaction.userId,
-                              );
+                              await transactionCubit.getTransaction();
                             }
-
-
                           },
                           title: Text(transaction.description),
                           subtitle: Text(

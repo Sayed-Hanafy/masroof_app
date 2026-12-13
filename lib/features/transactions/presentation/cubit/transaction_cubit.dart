@@ -1,16 +1,16 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:masroof_app/features/transactions/data/models/transaction_data_model.dart';
 import 'package:masroof_app/features/transactions/data/models/transaction_model.dart';
 import 'package:masroof_app/features/transactions/data/repository/transaction_repository.dart';
-
+import 'package:masroof_app/core/errors/session_expired_exception.dart';
 part 'transaction_state.dart';
 
 class TransactionCubit extends Cubit<TransactionState> {
   final TransactionRepository transactionRepository;
+  final Future<void> Function()? onSessionExpired;
 
-  TransactionCubit(this.transactionRepository)
+  TransactionCubit(this.transactionRepository, {this.onSessionExpired})
     : super(TransactionState(selectedAnalysisMonth: DateTime.now()));
 
   void selectTransactionType(String type) {
@@ -48,8 +48,17 @@ class TransactionCubit extends Cubit<TransactionState> {
           ),
         );
       }
+    } on SessionExpiredException catch (e) {
+      if (isClosed) return;
+
+      emit(
+        state.copyWith(status: EnTransactionStatus.failure, message: e.message),
+      );
+
+      await onSessionExpired?.call();
     } catch (e) {
       if (isClosed) return;
+
       emit(
         state.copyWith(
           status: EnTransactionStatus.failure,
@@ -94,8 +103,17 @@ class TransactionCubit extends Cubit<TransactionState> {
           ),
         );
       }
+    } on SessionExpiredException catch (e) {
+      if (isClosed) return;
+
+      emit(
+        state.copyWith(status: EnTransactionStatus.failure, message: e.message),
+      );
+
+      await onSessionExpired?.call();
     } catch (e) {
       if (isClosed) return;
+
       emit(
         state.copyWith(
           status: EnTransactionStatus.failure,
@@ -105,7 +123,7 @@ class TransactionCubit extends Cubit<TransactionState> {
     }
   }
 
-  Future<void> deleteTransaction(int transactionId, int userId) async {
+  Future<void> deleteTransaction(int transactionId) async {
     emit(
       state.copyWith(
         status: EnTransactionStatus.loading,
@@ -117,7 +135,6 @@ class TransactionCubit extends Cubit<TransactionState> {
     try {
       final response = await transactionRepository.deleteTransaction(
         transactionId,
-        userId,
       );
       if (isClosed) return;
 
@@ -137,8 +154,17 @@ class TransactionCubit extends Cubit<TransactionState> {
           ),
         );
       }
+    } on SessionExpiredException catch (e) {
+      if (isClosed) return;
+
+      emit(
+        state.copyWith(status: EnTransactionStatus.failure, message: e.message),
+      );
+
+      await onSessionExpired?.call();
     } catch (e) {
       if (isClosed) return;
+
       emit(
         state.copyWith(
           status: EnTransactionStatus.failure,
@@ -148,29 +174,34 @@ class TransactionCubit extends Cubit<TransactionState> {
     }
   }
 
-  Future<void> getTransaction(int userId) async {
+  Future<void> getTransaction({bool isRefresh = false}) async {
     if (isClosed) return;
+
     emit(
       state.copyWith(
         getTransactionStatus: EnGetTransactionStatus.loading,
         clearMessage: true,
       ),
     );
+
     try {
-      final response = await transactionRepository.getTransactions(userId);
+      final response = await transactionRepository.getTransactions();
+
       response.sort((a, b) {
         return DateTime.parse(
           b.transactionDate,
         ).compareTo(DateTime.parse(a.transactionDate));
       });
+
       if (isClosed) return;
+
       final totalIncome = response
           .where((transaction) => transaction.type == 'income')
           .fold<double>(0, (sum, transaction) => sum + transaction.amount);
+
       final totalExpense = response
           .where((transaction) => transaction.type == 'expense')
           .fold<double>(0, (sum, transaction) => sum + transaction.amount);
-      final balance = totalIncome - totalExpense;
 
       emit(
         state.copyWith(
@@ -178,15 +209,31 @@ class TransactionCubit extends Cubit<TransactionState> {
           transactions: response,
           totalIncome: totalIncome,
           totalExpense: totalExpense,
-          balance: balance,
+          balance: totalIncome - totalExpense,
+          clearMessage: true,
         ),
       );
-    } catch (e, stackTrace) {
+    } on SessionExpiredException catch (e) {
       if (isClosed) return;
+
       emit(
         state.copyWith(
           getTransactionStatus: EnGetTransactionStatus.failure,
-          message: 'حدث خطأ أثناء جلب العمليات',
+          message: e.message,
+        ),
+      );
+
+      await onSessionExpired?.call();
+    } catch (e) {
+      if (isClosed) return;
+
+      emit(
+        state.copyWith(
+          getTransactionStatus:
+              state.transactions.isEmpty
+                  ? EnGetTransactionStatus.failure
+                  : EnGetTransactionStatus.success,
+          message: 'تعذر تحديث العمليات. تحقق من اتصال الإنترنت وحاول مرة أخرى',
         ),
       );
     }

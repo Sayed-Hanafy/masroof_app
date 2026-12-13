@@ -142,62 +142,88 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                 SizedBox(height: AppSize.h16),
 
                 Expanded(
-                  child:
-                      transactions.isEmpty
-                          ? const Center(
-                            child: Text('لا توجد عمليات مطابقة للبحث'),
-                          )
-                          : ListView.builder(
-                            itemCount: transactions.length,
-                            itemBuilder: (context, index) {
-                              final transaction = transactions[index];
+                  child: RefreshIndicator(
+                    onRefresh: () async {
+                      await context.read<TransactionCubit>().getTransaction(
+                        isRefresh: true,
+                      );
 
-                              return Card(
-                                color: AppLightColors.wightColor,
-                                child: ListTile(
-                                  onTap: () async {
-                                    final transactionCubit =
-                                        context.read<TransactionCubit>();
+                      if (!context.mounted) return;
 
-                                    final deleted = await Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder:
-                                            (_) => BlocProvider.value(
-                                              value: transactionCubit,
-                                              child: TransactionDetailsScreen(
-                                                transaction: transaction,
-                                              ),
-                                            ),
+                      final message =
+                          context.read<TransactionCubit>().state.message;
+
+                      if (message != null) {
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text(message)));
+                      }
+                    },
+                    child: ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      itemCount: transactions.isEmpty ? 1 : transactions.length,
+                      itemBuilder: (context, index) {
+                        if (transactions.isEmpty) {
+                          return SizedBox(
+                            height: 200,
+                            child: Center(
+                              child: Text(
+                                searchText.isNotEmpty ||
+                                        selectedCategory != 'الكل'
+                                    ? 'لا توجد عمليات مطابقة للبحث'
+                                    : 'لا توجد عمليات حتى الآن',
+                              ),
+                            ),
+                          );
+                        }
+
+                        final transaction = transactions[index];
+
+                        return Card(
+                          color: AppLightColors.wightColor,
+                          child: ListTile(
+                            onTap: () async {
+                              final transactionCubit =
+                                  context.read<TransactionCubit>();
+
+                              final deleted = await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder:
+                                      (_) => BlocProvider.value(
+                                        value: transactionCubit,
+                                        child: TransactionDetailsScreen(
+                                          transaction: transaction,
+                                        ),
                                       ),
-                                    );
-
-                                    if (deleted == true && context.mounted) {
-                                      await transactionCubit.getTransaction(
-                                        transaction.userId,
-                                      );
-                                    }
-                                  },
-                                  title: Text(transaction.description),
-                                  subtitle: Text(
-                                    '${transaction.categoryName} • '
-                                    '${transaction.transactionDate}',
-                                  ),
-                                  leading: Icon(
-                                    transaction.type == 'income'
-                                        ? Icons.arrow_downward
-                                        : Icons.arrow_upward,
-                                  ),
-                                  trailing: Text(
-                                    '${transaction.amount.toStringAsFixed(2)} EGP',
-                                    style: TextStyle(
-                                      color: AppLightColors.primaryColor,
-                                    ),
-                                  ),
                                 ),
                               );
+
+                              if (deleted == true && context.mounted) {
+                                await transactionCubit.getTransaction();
+                              }
                             },
+                            title: Text(transaction.description),
+                            subtitle: Text(
+                              '${transaction.categoryName} • '
+                              '${transaction.transactionDate}',
+                            ),
+                            leading: Icon(
+                              transaction.type == 'income'
+                                  ? Icons.arrow_downward
+                                  : Icons.arrow_upward,
+                            ),
+                            trailing: Text(
+                              '${transaction.amount.toStringAsFixed(2)} EGP',
+                              style: TextStyle(
+                                color: AppLightColors.primaryColor,
+                              ),
+                            ),
                           ),
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ],
             ),

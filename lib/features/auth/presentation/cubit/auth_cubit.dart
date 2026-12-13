@@ -104,7 +104,7 @@ class AuthCubit extends Cubit<AuthState> {
           ),
         );
       } else {
-        await authRepository.logout();
+        await authRepository.clearLocalSession();
 
         emit(
           state.copyWith(
@@ -163,15 +163,17 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  Future<void> logout() async {
+  Future<void> logout({String? message}) async {
     emit(state.copyWith(status: EnumAuthStatus.loading));
+
     try {
       await authRepository.logout();
+
       emit(
         state.copyWith(
           status: EnumAuthStatus.unauthenticated,
           user: null,
-          message: null,
+          message: message,
         ),
       );
     } catch (e) {

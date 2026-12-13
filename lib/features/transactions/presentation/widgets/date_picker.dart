@@ -43,11 +43,11 @@ class DatePickerWidget extends StatelessWidget {
                     lastDate: DateTime(2100),
                   );
 
+                  if (!context.mounted) return;
+
                   if (pickedDate != null) {
                     context.read<TransactionCubit>().selectDate(pickedDate);
                   }
-
-                  //print(state.selectedDate);
                 },
               ),
             ],

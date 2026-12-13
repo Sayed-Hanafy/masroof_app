@@ -1,6 +1,7 @@
 class ApiConstants {
-  static const String baseUrl = 'http://192.168.1.14/masroof_api';
+  static const String baseUrl = 'http://192.168.1.9/masroof_api';
   static const String login = '$baseUrl/auth/login.php';
+  static const String logout = '$baseUrl/auth/logout.php';
   static const String updateProfile = '$baseUrl/auth/update_profile.php';
   static const String register = '$baseUrl/auth/register.php';
   static const String changePassword = '$baseUrl/auth/change_password.php';

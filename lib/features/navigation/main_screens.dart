@@ -11,9 +11,8 @@ import 'package:masroof_app/features/transactions/data/repository/transaction_re
 import 'package:masroof_app/features/transactions/presentation/cubit/transaction_cubit.dart';
 import 'package:masroof_app/features/transactions/presentation/screens/analysis_screen.dart';
 import 'package:masroof_app/features/transactions/presentation/screens/transactions_list_screen.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:masroof_app/features/auth/data/repositories/auth_repository.dart';
+
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
 
@@ -23,6 +22,11 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _screen = 0;
+  DateTime? _lastBackPressed;
+
+  static const MethodChannel _platform = MethodChannel(
+    'com.example.masroof_app/app',
+  );
   void _onItemTapped(int index) {
     setState(() {
       _screen = index;
@@ -46,90 +50,135 @@ class _MainScreenState extends State<MainScreen> {
       listener: (context, state) {
         Navigator.pushAndRemoveUntil(
           context,
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
+          MaterialPageRoute(
+            builder: (_) => LoginScreen(message: state.message),
+          ),
           (route) => false,
         );
       },
-      child: BlocProvider(
-        create:
-            (_) =>
-                TransactionCubit(context.read<TransactionRepository>())
-                  ..getTransaction(userId),
-        child: Scaffold(
-          bottomNavigationBar: BottomNavigationBar(
-            currentIndex: _screen,
-            onTap: _onItemTapped,
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) return;
 
-            backgroundColor: AppLightColors.icons3BackColor,
-            selectedItemColor: AppLightColors.primaryNumberColor,
-            unselectedItemColor: AppLightColors.mainTextColor,
-            selectedFontSize: 16,
-            unselectedFontSize: 16,
-            type: BottomNavigationBarType.fixed,
-            items: [
-              BottomNavigationBarItem(
-                // icon: SvgPicture.asset("assets/icons/home.svg"),
-                icon: CustomSvgPic(
-                  path: "assets/icons/home.svg",
-                  withColor: true,
-                ),
-                label: 'الرئيسية',
+          // إذا لم يكن المستخدم في الرئيسية
+          if (_screen != 0) {
+            setState(() {
+              _screen = 0;
+            });
+
+            _lastBackPressed = null;
+            return;
+          }
+
+          // إذا كان المستخدم في الرئيسية
+          final now = DateTime.now();
+
+          if (_lastBackPressed != null &&
+              now.difference(_lastBackPressed!) < const Duration(seconds: 2)) {
+            _platform.invokeMethod('moveTaskToBack');
+            return;
+          }
+
+          _lastBackPressed = now;
+
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              const SnackBar(
+                content: Text('اضغط مرة أخرى للخروج من التطبيق'),
+                duration: Duration(seconds: 2),
               ),
-              BottomNavigationBarItem(
-                icon: CustomSvgPic(
-                  path: "assets/icons/operation.svg",
-                  withColor: false,
+            );
+        },
+        child: BlocProvider(
+          create: (context) {
+            return TransactionCubit(
+              context.read<TransactionRepository>(),
+              onSessionExpired: () async {
+                await context.read<AuthCubit>().logout(
+                  message:
+                      'انتهت صلاحية جلسة تسجيل الدخول، يرجى تسجيل الدخول مرة أخرى',
+                );
+              },
+            )..getTransaction();
+          },
+          child: Scaffold(
+            bottomNavigationBar: BottomNavigationBar(
+              currentIndex: _screen,
+              onTap: _onItemTapped,
+
+              backgroundColor: AppLightColors.icons3BackColor,
+              selectedItemColor: AppLightColors.primaryNumberColor,
+              unselectedItemColor: AppLightColors.mainTextColor,
+              selectedFontSize: 16,
+              unselectedFontSize: 16,
+              type: BottomNavigationBarType.fixed,
+              items: [
+                BottomNavigationBarItem(
+                  // icon: SvgPicture.asset("assets/icons/home.svg"),
+                  icon: CustomSvgPic(
+                    path: "assets/icons/home.svg",
+                    withColor: true,
+                  ),
+                  label: 'الرئيسية',
                 ),
-                label: 'العمليات',
-              ),
-              BottomNavigationBarItem(
-                icon: CustomSvgPic(
-                  path: "assets/icons/report.svg",
-                  withColor: false,
+                BottomNavigationBarItem(
+                  icon: CustomSvgPic(
+                    path: "assets/icons/operation.svg",
+                    withColor: false,
+                  ),
+                  label: 'العمليات',
                 ),
-                label: 'التقارير',
-              ),
-              BottomNavigationBarItem(
-                icon: CustomSvgPic(
-                  path: "assets/icons/setting.svg",
-                  withColor: false,
+                BottomNavigationBarItem(
+                  icon: CustomSvgPic(
+                    path: "assets/icons/report.svg",
+                    withColor: false,
+                  ),
+                  label: 'التقارير',
                 ),
-                label: 'الإعدادات',
-              ),
-            ],
+                BottomNavigationBarItem(
+                  icon: CustomSvgPic(
+                    path: "assets/icons/setting.svg",
+                    withColor: false,
+                  ),
+                  label: 'الإعدادات',
+                ),
+              ],
+            ),
+            //       floatingActionButton: kDebugMode
+            // ? FloatingActionButton(
+            //     onPressed: () async {
+            //       final repository = context.read<AuthRepository>();
+
+            //       final token = await repository.getTokenForTesting();
+
+            //       if (!mounted) return;
+
+            //       if (token == null || token.isEmpty) {
+            //         ScaffoldMessenger.of(context).showSnackBar(
+            //           const SnackBar(
+            //             content: Text('Token not found'),
+            //           ),
+            //         );
+            //         return;
+            //       }
+
+            //       await Clipboard.setData(
+            //         ClipboardData(text: token),
+            //       );
+
+            //       ScaffoldMessenger.of(context).showSnackBar(
+            //         const SnackBar(
+            //           content: Text('Token copied successfully'),
+            //         ),
+            //       );
+            //     },
+            //     child: const Icon(Icons.copy),
+            //   )
+            // : null,
+            body: SafeArea(child: privateScreen[_screen]),
           ),
-    //       floatingActionButton: kDebugMode
-    // ? FloatingActionButton(
-    //     onPressed: () async {
-    //       final repository = context.read<AuthRepository>();
-
-    //       final token = await repository.getTokenForTesting();
-
-    //       if (!mounted) return;
-
-    //       if (token == null || token.isEmpty) {
-    //         ScaffoldMessenger.of(context).showSnackBar(
-    //           const SnackBar(
-    //             content: Text('Token not found'),
-    //           ),
-    //         );
-    //         return;
-    //       }
-
-    //       await Clipboard.setData(
-    //         ClipboardData(text: token),
-    //       );
-
-    //       ScaffoldMessenger.of(context).showSnackBar(
-    //         const SnackBar(
-    //           content: Text('Token copied successfully'),
-    //         ),
-    //       );
-    //     },
-    //     child: const Icon(Icons.copy),
-    //   )
-    // : null,
-          body: SafeArea(child: privateScreen[_screen]),
         ),
       ),
     );

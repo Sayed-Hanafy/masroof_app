@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:masroof_app/core/constants/app_colors.dart';
 import 'package:masroof_app/core/constants/app_size.dart';
-import 'package:masroof_app/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:masroof_app/features/categories/data/repository/category_repository.dart';
 import 'package:masroof_app/features/categories/presentation/cubit/cubit/category_cubit.dart';
 import 'package:masroof_app/features/transactions/data/models/transaction_data_model.dart';
@@ -18,7 +17,6 @@ class TransactionDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isIncome = transaction.type == 'income';
-    final userId = context.read<AuthCubit>().state.user!.id;
 
     return Scaffold(
       appBar: AppBar(title: const Text('تفاصيل العملية'), centerTitle: true),
@@ -199,7 +197,7 @@ class TransactionDetailsScreen extends StatelessWidget {
                           },
                         );
                         if (update == true) {
-                          await transactionCubit.getTransaction(userId);
+                          await transactionCubit.getTransaction();
                           if (!context.mounted) return;
                           Navigator.pop(context, true);
                         }
@@ -277,10 +275,7 @@ class TransactionDetailsScreen extends StatelessWidget {
 
     if (shouldDelete != true) return;
     final transactionCubit = context.read<TransactionCubit>();
-    await transactionCubit.deleteTransaction(
-      transaction.transactionId,
-      transaction.userId,
-    );
+    await transactionCubit.deleteTransaction(transaction.transactionId);
 
     if (!context.mounted) return;
 

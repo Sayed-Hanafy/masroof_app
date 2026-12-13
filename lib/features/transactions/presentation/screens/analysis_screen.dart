@@ -106,7 +106,7 @@ class AnalysisScreen extends StatelessWidget {
           final noPreviousExpenses = previousExpenses == 0;
           final increase = !noPreviousExpenses && changePercentage > 0;
           final decrease = !noPreviousExpenses && changePercentage < 0;
-          final noChange = !noPreviousExpenses && changePercentage == 0;
+          //final noChange = !noPreviousExpenses && changePercentage == 0;
           final expensesByCategory = cubit.getExpensesByCategory();
 
           /// test monthly expense method
@@ -117,6 +117,7 @@ class AnalysisScreen extends StatelessWidget {
                   ? 0
                   : monthlyExpenses.values.reduce((a, b) => a > b ? a : b);
           final maxY = ((maxExpense / 2000).ceil() * 2000).toDouble();
+          final intervalY = maxY > 0 ? maxY / 4 : 1.0;
           final months = monthlyExpenses.keys.toList();
           final barGroups =
               monthlyExpenses.entries.toList().asMap().entries.map((item) {
@@ -440,8 +441,8 @@ class AnalysisScreen extends StatelessWidget {
                                     leftTitles: AxisTitles(
                                       sideTitles: SideTitles(
                                         showTitles: true,
-                                        interval: 2000,
-                                        reservedSize: 40,
+                                        interval: intervalY,
+                                        reservedSize: 55,
                                       ),
                                     ),
                                     rightTitles: AxisTitles(

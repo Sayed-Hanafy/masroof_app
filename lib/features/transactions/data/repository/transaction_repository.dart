@@ -28,31 +28,26 @@ class TransactionRepository {
     return TransactionResponseModel.fromJson(response);
   }
 
-
-    Future<TransactionResponseModel> deleteTransaction(
-    int transactionId,
-    int userId,
-  ) async {
-    final response = await transactionService.deleteTransaction(
-      transactionId,
-      userId,
-    );
+  Future<TransactionResponseModel> deleteTransaction(int transactionId) async {
+    final response = await transactionService.deleteTransaction(transactionId);
 
     return TransactionResponseModel.fromJson(response);
   }
 
-  Future<List<TransactionDataModel>> getTransactions(int userId) async {
-    final response = await transactionService.getTransactions(userId: userId);
+  Future<List<TransactionDataModel>> getTransactions() async {
+    final response = await transactionService.getTransactions();
 
     if (response['status'] == true && response['data'] != null) {
       final List<dynamic> transactionsJson = response['data'];
       return transactionsJson
           .map((json) => TransactionDataModel.fromJson(json))
           .toList();
-    } if(response['message'] == 'No transactions found') {
-      return [];
-      
     }
+
+    if (response['message'] == 'No transactions found') {
+      return [];
+    }
+
     throw Exception(response['message'] ?? 'حدث خطأ أثناء جلب العمليات');
   }
 }

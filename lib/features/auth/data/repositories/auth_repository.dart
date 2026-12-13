@@ -77,8 +77,26 @@ class AuthRepository {
   }
 
   Future<void> logout() async {
+    final token = await authLocalDataSource.getToken();
+
+    if (token == null || token.isEmpty) {
+      await authLocalDataSource.logOut();
+      return;
+    }
+
+    final response = await authService.logout(token: token);
+
+    if (response['status'] != true) {
+      throw Exception(response['message'] ?? 'حدث خطأ أثناء تسجيل الخروج');
+    }
+
     await authLocalDataSource.logOut();
   }
+
+  // Clear local session only
+Future<void> clearLocalSession() async {
+  await authLocalDataSource.logOut();
+}
 
   // Temporary method for testing
   Future<String?> getTokenForTesting() async {
@@ -110,26 +128,22 @@ class AuthRepository {
     return authResponse;
   }
 
+  Future<AuthResponseModel> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final token = await authLocalDataSource.getToken();
 
+    if (token == null || token.isEmpty) {
+      throw Exception('Authentication token is missing');
+    }
 
+    final response = await authService.changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+      token: token,
+    );
 
-Future<AuthResponseModel> changePassword({
-  required String currentPassword,
-  required String newPassword,
-}) async {
-  final token = await authLocalDataSource.getToken();
-
-  if (token == null || token.isEmpty) {
-    throw Exception('Authentication token is missing');
+    return AuthResponseModel.fromJson(response);
   }
-
-  final response = await authService.changePassword(
-    currentPassword: currentPassword,
-    newPassword: newPassword,
-    token: token,
-  );
-
-  return AuthResponseModel.fromJson(response);
-}
-
 }

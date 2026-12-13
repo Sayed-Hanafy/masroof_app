@@ -10,7 +10,9 @@ import 'package:masroof_app/features/auth/presentation/widgets/custom_button.dar
 import 'package:masroof_app/features/navigation/main_screens.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final String? message;
+
+  const LoginScreen({super.key, this.message});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -22,6 +24,24 @@ class _LoginScreenState extends State<LoginScreen> {
   final passwordController = TextEditingController();
 
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
+
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final message = widget.message;
+
+      if (!mounted || message == null) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.orange.shade800,
+        ),
+      );
+    });
+  }
 
   @override
   void dispose() {
@@ -171,8 +191,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('ليس لديك حساب؟'),
+                      const Flexible(
+                        child: Text('ليس لديك حساب؟', maxLines: 1),
+                      ),
                       TextButton(
                         onPressed: () {
                           Navigator.pushReplacement(
@@ -180,13 +203,17 @@ class _LoginScreenState extends State<LoginScreen> {
                             MaterialPageRoute(builder: (_) => RegisterScreen()),
                           );
                         },
-                        child: Text(
-                          'سجل الآن ',
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text(
+                          'سجل الآن',
                           style: TextStyle(
                             fontSize: 16,
                             color: AppLightColors.primaryColor,
                           ),
-                          textAlign: TextAlign.end,
                         ),
                       ),
                     ],

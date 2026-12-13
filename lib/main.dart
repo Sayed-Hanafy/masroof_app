@@ -28,7 +28,9 @@ void main() async {
     authLocalDataSource: authLocalDataSource,
   );
 
-  final transactionService = TransactionService();
+  final transactionService = TransactionService(
+  authLocalDataSource: authLocalDataSource,
+);
   final transactionRepository = TransactionRepository(
     transactionService: transactionService,
   );

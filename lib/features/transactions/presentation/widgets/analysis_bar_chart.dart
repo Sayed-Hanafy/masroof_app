@@ -1,8 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:masroof_app/core/constants/app_colors.dart';
-import 'package:masroof_app/features/transactions/presentation/cubit/transaction_cubit.dart';
 
 class AnalysisBarChart extends StatelessWidget {
   final double income;
@@ -21,6 +19,7 @@ class AnalysisBarChart extends StatelessWidget {
 
     final maxY =
         maxValue == 0 ? 2000.0 : ((maxValue / 2000).ceil() * 2000).toDouble();
+        final intervalY = maxY > 0 ? maxY / 4 : 1.0;
     return Container(
       height: 280,
       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -85,8 +84,8 @@ class AnalysisBarChart extends StatelessWidget {
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 30,
-                      interval: 2000,
+                      reservedSize: 55,
+                      interval: intervalY,
                       getTitlesWidget: (value, meta) {
                         final number = value.toInt();
                         String title;

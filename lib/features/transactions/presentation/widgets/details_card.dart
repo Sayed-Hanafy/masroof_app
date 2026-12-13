@@ -8,6 +8,7 @@ class DetailsCard extends StatelessWidget {
   final Widget child;
 
   const DetailsCard({
+    super.key,
     required this.title,
     required this.icon,
     required this.child,
